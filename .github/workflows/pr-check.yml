@@ -26,7 +26,7 @@ jobs:
         run: node .github/scripts/build.mjs
 
       - name: Upload the built site so you can download and inspect it
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: built-site
           path: dist
@@ -44,7 +44,7 @@ jobs:
 
       - name: Upload the Lighthouse report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-report
           path: lighthouse-report.*
