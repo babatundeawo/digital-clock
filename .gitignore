@@ -1,0 +1,15 @@
+# Build output is created by GitHub Actions, never committed.
+dist/
+node_modules/
+lighthouse-report.*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets must never be committed
+.env
+.env.*
+*.pem
+*.key

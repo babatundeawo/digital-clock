@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Digital Clock: live time for any time zone</title>
+  <meta name="description" content="A free live digital clock with a seven-segment display. Pick any time zone, switch between 12 and 24 hours, go full screen and install it on your phone. Works offline.">
+  <link rel="canonical" href="__SITE_URL__">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#E4ECF2">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Digital Clock">
+  <meta property="og:title" content="Digital Clock: live time for any time zone">
+  <meta property="og:description" content="A seven-segment live clock for any time zone. Full screen, installable, works offline.">
+  <meta property="og:url" content="__SITE_URL__">
+  <meta property="og:image" content="__SITE_URL__assets/og/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A seven-segment digital clock showing 10:42 on a pale green display.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Digital Clock: live time for any time zone">
+  <meta name="twitter:description" content="A seven-segment live clock for any time zone. Full screen, installable, works offline.">
+  <meta name="twitter:image" content="__SITE_URL__assets/og/og-image.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Clock">
+
+  <link rel="preload" href="assets/fonts/inter-400.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Digital Clock",
+    "url": "__SITE_URL__",
+    "description": "A free live digital clock with a seven-segment display, time zone selector, full screen mode and offline support.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#clock">Skip to the clock</a>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Digital Clock, home">
+      <img class="brand-mark" src="favicon.svg" alt="" width="32" height="32">
+      <h1 class="brand-name">Digital Clock</h1>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="btn btn-quiet" id="btn-share">Share</button>
+      <button type="button" class="btn btn-primary" id="btn-full" aria-keyshortcuts="F">Full screen</button>
+    </div>
+  </header>
+
+  <button type="button" class="btn btn-primary exit-focus" id="btn-exit" hidden>Exit full screen</button>
+
+  <main id="clock" tabindex="-1">
+    <noscript>
+      <p class="notice">This clock needs JavaScript to show the time. Turn JavaScript on in your browser settings, then reload the page.</p>
+    </noscript>
+
+    <section class="stage" aria-label="Current time">
+      <div class="bezel">
+        <div class="lcd">
+          <div class="lcd-top" aria-hidden="true">
+            <ol class="days" id="days">
+              <li>Sun</li><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li><li>Sat</li>
+            </ol>
+            <p class="ampm" id="ampm"><span id="ind-am">AM</span><span id="ind-pm">PM</span></p>
+          </div>
+          <svg class="display" id="display" viewBox="0 0 411 100" aria-hidden="true" focusable="false"></svg>
+          <div class="lcd-bottom">
+            <p class="date-line" id="date-line">Loading the date</p>
+            <p class="zone-line" id="zone-line">Loading the time zone</p>
+          </div>
+        </div>
+      </div>
+      <p class="sr-only" id="sr-time" role="timer" aria-label="Current time"></p>
+      <p class="sr-only" id="announcer" aria-live="polite"></p>
+
+      <div class="track" id="track">
+        <div class="track-line">
+          <span class="track-marker" id="track-marker"></span>
+        </div>
+        <ol class="track-ticks" aria-hidden="true">
+          <li>0:00</li><li>6:00</li><li>12:00</li><li>18:00</li><li>24:00</li>
+        </ol>
+        <p class="track-text" id="track-text">Day progress</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="settings-title">
+      <h2 id="settings-title">Clock settings</h2>
+      <div class="controls">
+        <div class="field">
+          <span class="field-label" id="lbl-format">Hour format</span>
+          <div class="segmented" role="group" aria-labelledby="lbl-format">
+            <button type="button" id="fmt-12" aria-pressed="false">12-hour</button>
+            <button type="button" id="fmt-24" aria-pressed="false">24-hour</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="switch" for="sw-seconds">
+            <input type="checkbox" role="switch" id="sw-seconds" aria-keyshortcuts="S">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Show seconds</span>
+          </label>
+        </div>
+
+        <div class="field field-wide">
+          <label class="field-label" for="tz-select">Time zone</label>
+          <select id="tz-select" class="select"></select>
+        </div>
+
+        <div class="field">
+          <label class="switch" for="sw-awake" id="awake-wrap" hidden>
+            <input type="checkbox" role="switch" id="sw-awake">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Keep screen on</span>
+          </label>
+        </div>
+
+        <div class="field field-actions">
+          <button type="button" class="btn" id="btn-say">Say the time</button>
+          <button type="button" class="btn" id="btn-install" hidden>Install app</button>
+        </div>
+      </div>
+      <p class="hint" id="shortcut-hint">Keyboard: F for full screen, H for 12 or 24 hours, S for seconds.</p>
+    </section>
+
+    <section class="world" aria-labelledby="world-title">
+      <h2 id="world-title">World times</h2>
+      <ul class="cities" id="cities"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Runs on your device's clock. Nothing is sent anywhere.</p>
+    <p>Made by <a href="https://github.com/babatundeawo" rel="noopener noreferrer">babatundeawo</a>. Set in <a href="https://rsms.me/inter/" rel="noopener noreferrer">Inter</a>.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button type="button" class="toast-action" id="toast-action" hidden></button>
+  </div>
+
+  <aside class="install-banner" id="install-banner" aria-label="Install Digital Clock" hidden>
+    <p>Install Digital Clock on this device. It opens like an app and works offline.</p>
+    <div class="install-actions">
+      <button type="button" class="btn btn-primary" id="banner-install">Install</button>
+      <button type="button" class="btn btn-quiet" id="banner-dismiss">Not now</button>
+    </div>
+  </aside>
+
+  <dialog class="dialog" id="ios-dialog" aria-labelledby="ios-title">
+    <h2 id="ios-title">Add Digital Clock to your Home Screen</h2>
+    <ol class="ios-steps">
+      <li>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>In Safari, tap the <strong>Share</strong> button at the bottom of the screen.</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Tap <strong>Add</strong> in the top corner. The clock now sits on your Home Screen.</span>
+      </li>
+    </ol>
+    <button type="button" class="btn btn-primary" id="ios-close">Got it</button>
+  </dialog>
+
+  <script src="assets/js/clock.js" defer></script>
+  <script src="assets/js/pwa.js" defer></script>
+</body>
+</html>

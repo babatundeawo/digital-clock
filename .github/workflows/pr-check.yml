@@ -1,0 +1,52 @@
+name: Check pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build, check and report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Build the site and run the checks
+        env:
+          SITE_URL: http://localhost:8080/
+          BUILD_ID: ${{ github.sha }}
+        run: node .github/scripts/build.mjs
+
+      - name: Upload the built site so you can download and inspect it
+        uses: actions/upload-artifact@v4
+        with:
+          name: built-site
+          path: dist
+          retention-days: 7
+
+      - name: Lighthouse report (mobile)
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8080 --directory dist >/dev/null 2>&1 &
+          sleep 2
+          npx --yes lighthouse@12 http://localhost:8080/ \
+            --form-factor=mobile --screenEmulation.mobile=true \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --output=html --output=json --output-path=./lighthouse-report --quiet
+
+      - name: Upload the Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report.*
+          if-no-files-found: ignore
+          retention-days: 7
